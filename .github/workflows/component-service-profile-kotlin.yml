@@ -71,6 +71,9 @@ on:
         required: true
         description: 'GitHub personal access token'
 
+permissions:
+  contents: read
+
 env:
   # The ARC runner image defaults to a POSIX locale.
   LC_ALL: ${{ inputs.use-arc-runners && 'C.UTF-8' || '' }}
@@ -78,6 +81,9 @@ env:
 jobs:
   update-service-profile:
     name: Update service profile
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ${{ inputs.use-arc-runners && 'arc-arm64-4cpu-12gb' || 'linux-arm64' }}
     steps:
       - name: Check for an image to read the OpenAPI spec from
