@@ -17,6 +17,9 @@ on:
         description: "Timeout for the scan job in minutes"
         default: 15
 
+permissions:
+  contents: read
+
 jobs:
   semgrep:
     name: Security Scan

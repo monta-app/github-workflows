@@ -10,6 +10,9 @@ on:
         required: true
         description: 'TECHDOCS AWS secret access key'
 
+permissions:
+  contents: read
+
 
 jobs:
   publish-techdocs-site:
