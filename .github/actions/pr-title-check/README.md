@@ -47,7 +47,7 @@ A repo whose merge train pushes to `zipper/train/**` and requires the check adds
 ### Exceptions
 
 - Pull requests opened by `renovate[bot]`, `monta-renovate[bot]`, `dependabot[bot]` and `monta-app-bot[bot]` need no Jira reference, but their titles must still be Conventional Commits.
-- `Lokalise: Translations update` (the app repo's translations bot) passes as it is.
+- `Lokalise: Translations update`, the title the app repo's translations bot gives its pull requests, counts as a valid format; since that bot needs no key, its pull requests pass as they are.
 - GitHub's Revert button titles a revert `Revert "<original title>"`: it passes when the original title ends with a Jira reference.
 
 ## Valid examples
