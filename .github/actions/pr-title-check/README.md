@@ -1,81 +1,75 @@
 # PR Title Check Action
 
-A composite action that validates pull request titles against conventional commit standards and ensures a Jira ticket is referenced.
+A composite action that checks a pull request's title is a Conventional Commit that ends with its Jira key, or `[NOJIRA]`, in square brackets. The GitHub for Jira app links a pull request to its issue from the key in its title.
 
 ## Usage
+
+As a step, in a job of your own:
 
 ```yaml
 - name: Check PR Title
   uses: monta-app/github-workflows/.github/actions/pr-title-check@main
 ```
 
-## How it Works
-
-This action runs two checks:
-
-1. **Title format**: Uses [Slashgear/action-check-pr-title](https://github.com/Slashgear/action-check-pr-title) to validate PR titles against a conventional commit pattern.
-2. **Jira reference**: Ensures every PR links to a Jira ticket, either via a full URL in the description (`https://montaapp.atlassian.net/browse/PROJECT-123`) or a ticket reference in the title (`[FOO-123]`).
-
-### Skipping the Jira check
-
-Include `nojira` or `no-jira` in the branch name, PR title, or description to skip the Jira check. Automated PRs from Renovate (Mend's `renovate[bot]` and Monta's self-hosted `monta-renovate[bot]`) and Dependabot are skipped automatically.
-
-## Title Format
-
-PR titles must follow this pattern:
-```
-[optional-env] type(optional-scope): description
-```
-
-### Pattern Breakdown
-
-- **Optional Environment Prefix**: `[develop]`, `[development]`, or `[staging]`
-- **Type** (required): One of:
-  - `build` - Changes that affect the build system
-  - `chore` - Other changes that don't modify src or test files
-  - `ci` - Changes to CI configuration files and scripts
-  - `docs` - Documentation only changes
-  - `feat` or `feature` - A new feature
-  - `fix` - A bug fix
-  - `perf` - A code change that improves performance
-  - `refactor` - A code change that neither fixes a bug nor adds a feature
-  - `revert` - Reverts a previous commit
-  - `style` - Changes that do not affect the meaning of the code
-  - `test` - Adding missing tests or correcting existing tests
-  - `release` - Release commits
-  - `ignore` - Changes to be ignored
-- **Scope** (optional): Component name in parentheses
-- **Breaking Change** (optional): `!` before the colon indicates breaking changes
-- **Description** (required): Brief description of the change
-
-## Valid Examples
-
-- `feat: Add user authentication`
-- `fix(api): Resolve null pointer exception`
-- `feat(app-ui): Add new dashboard component (WEB-123)`
-- `[staging] fix: Update database connection timeout`
-- `refactor!: Change API response format`
-- `docs(readme): Update installation instructions`
-
-## Invalid Examples
-
-- `Add new feature` (missing type)
-- `feat Add authentication` (missing colon)
-- `FEAT: Add feature` (type must be lowercase)
-- `feat():Add feature` (missing space after colon)
-
-## Example Workflow
+Or as a job of its own, with the reusable workflow:
 
 ```yaml
-name: PR Validation
+name: PR Title
+
 on:
   pull_request:
-    types: [opened, edited, synchronize]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check PR Title
-        uses: monta-app/github-workflows/.github/actions/pr-title-check@main
+  pr-title-check:
+    uses: monta-app/github-workflows/.github/workflows/pr-title-check.yml@main
+```
+
+`pull-request-kotlin.yml`, `pull-request-react.yml` and `pull-request-bun.yml` already run it.
+
+A repo whose merge train pushes to `zipper/train/**` and requires the check adds that push trigger: on an event with no pull request, the check passes without a title to check, so the required status still reports.
+
+## Title format
+
+```
+[optional-env] type(optional-scope)!: description [JIRA-123]
+```
+
+- **Env prefix** (optional): `[develop] `, `[development] ` or `[staging] `.
+- **Type** (required, lowercase): `build`, `bugfix`, `chore`, `ci`, `deps`, `docs`, `feat`, `feature`, `fix`, `hotfix`, `ignore`, `perf`, `refactor`, `release`, `revert`, `style`, `task` or `test`: every type a Monta repo's own title check allowed.
+- **Scope** (optional): anything but parentheses, e.g. `(hub)`, `(Portal2-Api)`, `(deps-dev)`.
+- **Breaking change** (optional): `!` before the colon.
+- **Description** (required), after `: `.
+- **Jira reference** (required on every type): the issue's key, such as `[WEB-123]`, or `[NOJIRA]` (or `[NO-JIRA]`) when there is no ticket, at the end of the title. Trailing spaces are allowed; a key in parentheses, in the description or in the branch name doesn't count.
+
+### Exceptions
+
+- Pull requests opened by `renovate[bot]`, `monta-renovate[bot]`, `dependabot[bot]` and `monta-app-bot[bot]` need no Jira reference, but their titles must still be Conventional Commits.
+- `Lokalise: Translations update` (the app repo's translations bot) passes as it is.
+- GitHub's Revert button titles a revert `Revert "<original title>"`: it passes when the original title ends with a Jira reference.
+
+## Valid examples
+
+- `feat(hub): add the site map [WEB-123]`
+- `fix: crash on login [NOJIRA]`
+- `refactor!: change the API response format [SF-78]`
+- `[staging] fix: update the database timeout [OPS-9]`
+- `Revert "feat(hub): add the site map [WEB-123]"`
+
+## Invalid examples
+
+- `feat(hub): add the site map` (no Jira reference)
+- `feat(app-ui): add a dashboard (WEB-123)` (key in parentheses)
+- `feat: [WEB-123] add a dashboard` (key not at the end)
+- `fix: crash on login [nojira]` (`NOJIRA` must be uppercase)
+- `Add new feature [WEB-1]` (no type)
+- `FEAT: add a feature [WEB-1]` (type must be lowercase)
+- `feat():add a feature [WEB-1]` (empty scope, no space after the colon)
+
+## Tests
+
+```bash
+bash .github/actions/pr-title-check/test/test-check-pr-title.sh
 ```

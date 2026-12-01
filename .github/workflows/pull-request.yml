@@ -45,3 +45,6 @@ jobs:
 
       - name: Run the translate-exports tests
         run: bash .github/actions/translate-exports/test/test-fetch-exports.sh
+
+      - name: Run the pr-title-check tests
+        run: bash .github/actions/pr-title-check/test/test-check-pr-title.sh

@@ -24,6 +24,7 @@ This guide provides a comprehensive overview of all reusable GitHub workflows in
 18. [PR Digest](#pr-digest)
 19. [Terraform](#terraform)
 20. [zizmor](#zizmor)
+21. [PR Title Check](#pr-title-check)
 
 ---
 
@@ -1433,6 +1434,36 @@ jobs:
 ```
 
 To check a repository locally before adding the check, run this from its root: `uvx zizmor@1.33.1 --offline --config <path to github-workflows>/.github/zizmor.yml --min-severity high --min-confidence medium .`
+
+---
+
+## PR Title Check
+
+**File:** `pr-title-check.yml`
+**Purpose:** Checks that a pull request's title is a Conventional Commit ending with its Jira key, such as `[WEB-123]`, or `[NOJIRA]`, for repositories that don't run `pull-request-kotlin.yml`, `pull-request-react.yml` or `pull-request-bun.yml` (those run the same `pr-title-check` action in their first job).
+
+### What it does:
+1. Runs the `pr-title-check` action. The rule, its exceptions (Renovate, Dependabot and the app's translations bot need no key; GitHub's `Revert "…"` titles count the original's key) and examples are in [the action's README](../.github/actions/pr-title-check/README.md).
+2. On an event with no pull request, such as a push to a `zipper/train/**` branch, it passes without checking, so a required check still reports.
+
+The workflow takes no inputs and needs no permissions.
+
+### Example Usage:
+```yaml
+name: PR Title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-title-check:
+    uses: monta-app/github-workflows/.github/workflows/pr-title-check.yml@main
+```
+
+The check's name in a ruleset is then `pr-title-check / PR Title Check`.
 
 ---
 
