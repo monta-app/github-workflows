@@ -31,6 +31,9 @@ This repository contains several reusable workflows designed to streamline the C
 ### `zizmor.yml`
 - **Purpose**: Audits the calling repository's GitHub Actions workflows with zizmor. It uses the central policy in `.github/zizmor.yml` and Octo-Guardrail's threshold (High severity, Medium or High confidence). See [zizmor in workflow-guide.md](./docs/workflow-guide.md#zizmor).
 
+### `pr-title-check.yml`
+- **Purpose**: Checks that a pull request's title is a Conventional Commit ending with its Jira key, such as `[WEB-123]`, or `[NOJIRA]`, for repositories that don't run one of the shared pull request workflows. See [PR Title Check in workflow-guide.md](./docs/workflow-guide.md#pr-title-check).
+
 ### `deploy.yml`
 - **Purpose**: Manages deployments to various environments based on the branch being deployed.
 
