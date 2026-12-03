@@ -7,6 +7,9 @@
 - **Latest SHA**: 84fb68d (check for newer commits)
 - **Changes**: new `pnpm-dependency-submission.yml` and `pnpm-dependency-graph` action for pnpm 12 lockfiles
 
+## Recent Changes (2026-12-02)
+1. **No real AWS account IDs in examples**: the `accounts` example in `terraform-discover.yml` and the Terraform example in `docs/workflow-guide.md` use placeholder account IDs (`111111111111`, `222222222222`), since this repository is public. Callers pass their own role ARNs; nothing reads the examples.
+
 ## Recent Changes (2026-12-01)
 1. **One PR title rule for every repo (`pr-title-check`)**: the action no longer uses `Slashgear/action-check-pr-title` and `github-script`; it runs `check-pr-title.sh`, tested by `test/test-check-pr-title.sh` in `pull-request.yml`. A title must be a Conventional Commit (every type any repo's own check allowed: the standard ones plus `bugfix`, `deps`, `feature`, `hotfix`, `ignore`, `release`, `task`; an optional `[staging]`-style prefix, scope and `!`) ending with its Jira key in square brackets, such as `[WEB-123]`, or `[NOJIRA]`/`[NO-JIRA]`. A Jira link in the description, a key in parentheses and `nojira` in the branch name no longer count: the GitHub for Jira app links a pull request from the key in its title. Renovate (both bots), Dependabot and `monta-app-bot[bot]` need no key; GitHub's `Revert "…"` titles count the original's key; `Lokalise: Translations update` passes. On an event with no pull request (a `zipper/train/**` push) it passes, so a required check still reports. New `pr-title-check.yml` reusable workflow runs it as a job of its own, for repos that had their own title checks. Callers use the action `@main`, so every caller gets the rule on merge.
 

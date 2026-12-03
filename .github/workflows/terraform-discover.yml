@@ -10,7 +10,7 @@ on:
         description: >
           JSON array mapping a path prefix to the credentials and GitHub environment for
           stacks under it. First match wins, so list more specific prefixes first. Example:
-          [{"match":"accounts/staging/","role":"arn:aws:iam::974945904635:role/gha-terraform","environment":"staging"}]
+          [{"match":"accounts/staging/","role":"arn:aws:iam::222222222222:role/gha-terraform","environment":"staging"}]
         type: string
         required: true
       only:
