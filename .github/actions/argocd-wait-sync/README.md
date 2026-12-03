@@ -350,6 +350,6 @@ This should list your applications. If it fails, you may need to generate a new 
 ## Notes
 
 - The action uses `--insecure` flag for TLS connections. If you need strict TLS validation, modify the `ARGOCD_FLAGS` in `wait-sync.sh`.
-- For `argocd.staging.monta.app`, the action first tries the in-cluster address `argocd-server-main-staging.argocd.svc.cluster.local` (Linkerd multicluster, reachable from the meshed `arc-arm64-1cpu-2gb-nodocker` runners) with `--plaintext`; the mesh encrypts the call. If `/api/version` doesn't answer within 3 seconds, for example on GitHub-hosted runners, it uses the public hostname as before. The `deployment-url` output always uses the public hostname.
+- On a runner in the Linkerd mesh (the `arc-arm64-1cpu-2gb-nodocker` set; checked with the proxy's `localhost:4191/ready`), the action calls ArgoCD at its in-cluster address with `--plaintext`, and the mesh encrypts the call: `argocd-server-main-staging.argocd.svc.cluster.local` (Linkerd multicluster) for `argocd.staging.monta.app`, `argocd-server.argocd.svc.cluster.local` for `argocd.internal.monta.app`. On other runners, or if `/api/version` doesn't answer within 3 seconds, it uses the public hostname as before. The `deployment-url` output always uses the public hostname.
 - The action uses `--grpc-web` for better compatibility with load balancers and proxies.
 - Token-based authentication is used directly with each ArgoCD CLI command, no login session needed.
