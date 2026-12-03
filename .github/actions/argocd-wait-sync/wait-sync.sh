@@ -65,12 +65,26 @@ RESOURCE_NAME="${RESOURCE_NAME:-}"
 RESOURCE_KIND="${RESOURCE_KIND:-Deployment}"
 RESOURCE_NAMESPACE="${RESOURCE_NAMESPACE:-}"
 
+# In-cluster address of a public ArgoCD hostname, used when this runner can reach it. The meshed ARC runners
+# on internal reach the main-staging ArgoCD over Linkerd multicluster (mTLS by the mesh, so plain HTTP here).
+# Anywhere else (GitHub-hosted runners, unmeshed runner sets) the probe fails at once and the public URL stays.
+ARGOCD_TRANSPORT_FLAG="--insecure"
+case "$ARGOCD_SERVER" in
+    argocd.staging.monta.app) IN_CLUSTER_SERVER="argocd-server-main-staging.argocd.svc.cluster.local" ;;
+    *) IN_CLUSTER_SERVER="" ;;
+esac
+if [ -n "$IN_CLUSTER_SERVER" ] && curl -fsS -m 3 -o /dev/null "http://$IN_CLUSTER_SERVER/api/version" 2>/dev/null; then
+    echo "Using the in-cluster ArgoCD address $IN_CLUSTER_SERVER instead of $ARGOCD_SERVER"
+    ARGOCD_SERVER="$IN_CLUSTER_SERVER"
+    ARGOCD_TRANSPORT_FLAG="--plaintext"
+fi
+
 # ArgoCD CLI flags - pass auth token directly (no login session needed)
 ARGOCD_FLAGS=(
     "--auth-token=$ARGOCD_AUTH_TOKEN"
     "--server=$ARGOCD_SERVER"
     "--grpc-web"
-    "--insecure"
+    "$ARGOCD_TRANSPORT_FLAG"
 )
 
 echo "Monitoring ArgoCD application '$APP_NAME' for sync and health..."
