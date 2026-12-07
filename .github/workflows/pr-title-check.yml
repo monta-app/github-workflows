@@ -1,9 +1,5 @@
 name: PR Title Check
 
-# For repositories that run the title check on its own rather than through
-# pull-request-kotlin.yml, pull-request-react.yml or pull-request-bun.yml.
-# Callers trigger it on pull_request (opened, edited, synchronize, reopened), and on
-# merge-train pushes where the check is required: there it passes without a title to check.
 on:
   workflow_call:
 

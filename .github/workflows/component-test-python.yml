@@ -99,7 +99,6 @@ jobs:
           TEST_DIRECTORY: ${{ inputs.test-directory }}
           PYTEST_ARGS: ${{ inputs.pytest-args }}
         run: |
-          # TEST_DIRECTORY and PYTEST_ARGS are left unquoted on purpose so they word-split, as before
           # shellcheck disable=SC2086
           PYTHONPATH=. uv run pytest $TEST_DIRECTORY \
             --junit-xml=pytest-report.xml \

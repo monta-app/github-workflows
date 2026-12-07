@@ -12,9 +12,6 @@ on:
         type: boolean
         default: true
         description: "Run on the self-hosted ARC arm64 runners (default). Never used in public repositories: the ARC runner group rejects them, so they keep the GitHub-hosted runners. SonarQube is reached in-cluster without Tailscale, and caches go to S3 when the GH_ACTION_ACCESS_KEY_ID and GH_ACTION_SECRET_ACCESS_KEY secrets are passed (GitHub cache otherwise). Set to false to run on the GitHub-hosted linux-arm64 runners."
-      # DEPRECATED (no-op): all builds and CI run on arm64. Retained for backwards
-      # compatibility with callers still passing it; the value is ignored and this
-      # input will be removed in a future release.
       architecture:
         required: false
         type: string
@@ -121,13 +118,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          # the actual pull request commit, not the merge commit
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           filter: blob:none
-      # Discovers its own migration roots, so multi-module, ClickHouse and
-      # non-db layouts are covered without per-repo configuration, and repos
-      # with no migrations pass trivially.
       - name: Check migration order
         uses: monta-app/github-workflows/.github/actions/check-migration-order@main
         with:
@@ -142,7 +135,6 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          # to check out the actual pull request commit, not the merge commit
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           filter: blob:none
@@ -190,18 +182,10 @@ jobs:
     env:
       TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
     steps:
-      # Checkout
-      # No blob filter here (unlike the lint job): this checkout feeds the Sonar step below,
-      # and SonarQube's git-blame runs on JGit, which - unlike native git - can't lazily fetch
-      # a blob it filtered out of a partial clone. Blame walks a changed file's history across
-      # ancestor commits, so it needs blobs beyond just the checked-out HEAD tree; with
-      # `filter: blob:none` those come back missing and blame throws
-      # org.eclipse.jgit.errors.MissingObjectException instead of fetching them on demand.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          # to check out the actual pull request commit, not the merge commit
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Set up JDK
@@ -255,9 +239,6 @@ jobs:
             /home/runner/.gradle/daemon/**/daemon-*.out.log
           retention-days: 2
           overwrite: true
-      # The self-hosted SonarQube lives behind the Monta VPN, so the runner
-      # needs to join the tailnet before the scan step can reach it. Skipped
-      # automatically for repos still on SonarCloud (no TAILSCALE_AUTHKEY passed).
       - name: Tailscale
         id: tailscale
         if: ${{ !inputs.skip-sonar && !(inputs.use-arc-runners && github.event.repository.private) && env.TAILSCALE_AUTHKEY != '' }}
@@ -266,17 +247,7 @@ jobs:
         with:
           authkey: ${{ env.TAILSCALE_AUTHKEY }}
           hostname: "github-${{ github.run_id }}"
-          # v4 passes --accept-routes itself; repeating it in args fails `tailscale up`
           args: "--login-server https://headscale.monta.com"
-      # Wait for the tailnet path to SonarQube to actually be usable before
-      # scanning. `tailscale up` returns before DERP/route programming has
-      # settled, so the scanner's first call (GET /api/v2/analysis/version)
-      # can hit a half-open path and fail fast with "failed: null" — the
-      # scanner's default connect timeout is only 5s. Polling that exact
-      # endpoint until it answers both waits out the race AND warms the
-      # relay path, so the scan starts on a connection we know works.
-      # Same reason as the upload step below: an expression here does not survive the step failing. An unreachable
-      # tailnet then fails the scan itself, which the blocking check below re-raises.
       - name: Wait for SonarQube to be reachable over the tailnet
         if: ${{ !inputs.skip-sonar && !(inputs.use-arc-runners && github.event.repository.private) && steps.tailscale.outcome != 'failure' }}
         continue-on-error: true
@@ -294,11 +265,6 @@ jobs:
 
           echo "Probing ${HEALTH_URL} until reachable…"
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-            # --fail            -> non-2xx counts as a miss (retry)
-            # --connect-timeout -> bounds the connect phase (the thing that times out)
-            # -u "${TOKEN}:"    -> token as basic-auth user; harmless if the endpoint
-            #                      is anonymous, required if "Force user authentication"
-            #                      is enabled.
             if curl --silent --show-error --fail \
                     --connect-timeout "$CONNECT_TIMEOUT" \
                     --max-time "$(( CONNECT_TIMEOUT + 5 ))" \
@@ -314,11 +280,6 @@ jobs:
 
           echo "::error::SonarQube unreachable over the tailnet after ${MAX_ATTEMPTS} attempts — likely DERP/route health. Check the 'tailscale status' / 'tailscale ping' output above."
           exit 1
-      # != 'failure' (not == 'success') keeps the SonarCloud path when Tailscale is skipped.
-      # continue-on-error is re-evaluated when the step fails, in a context where `inputs` is not available: the
-      # expression renders '' and the job dies with "an error occurred when attempting to determine whether to
-      # continue on error" instead of tolerating the failure. Always tolerate it here, and let the step below
-      # re-raise it when the caller asked for a blocking scan.
       - name: Upload results to SonarQube
         id: sonar
         if: ${{ !inputs.skip-sonar && steps.tailscale.outcome != 'failure' }}
@@ -332,7 +293,6 @@ jobs:
           gradle-module: ${{ inputs.gradle-module }}
           gradle-tasks: 'sonar'
           gradle-args: ${{ inputs.gradle-args }}${{ (inputs.use-arc-runners && github.event.repository.private) && ' -Dsonar.host.url=http://sonarqube.sonarqube.svc.cluster.local:9000' || '' }}
-      # Restores what continue-on-error was meant to express, in an `if` where `inputs` does evaluate.
       - name: Fail when a blocking Sonar scan failed
         if: ${{ steps.sonar.outcome == 'failure' && !inputs.sonar-non-blocking }}
         run: |

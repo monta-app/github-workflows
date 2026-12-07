@@ -90,8 +90,6 @@ jobs:
           distribution: "corretto"
           java-version: ${{ inputs.java-version }}
           cache: ${{ !inputs.cache-gradle-build-outputs && 'gradle' || '' }}
-      # Keyed on the commit so a production deploy restores the cache saved by the staging deploy of the same SHA.
-      # Falls back to the previous deploy so dependencies are still warm.
       - name: Restore Gradle cache
         id: gradle-cache
         if: ${{ inputs.cache-gradle-build-outputs && env.S3_CACHE != 'true' }}

@@ -55,14 +55,11 @@ jobs:
         run: |
           tag="$TAG"
 
-          # Configure git
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # Create the tag
           git tag "$tag"
 
-          # Push the tag
           git push origin "$tag"
 
           echo "Tag '$tag' created and pushed successfully."

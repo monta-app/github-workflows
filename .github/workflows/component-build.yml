@@ -183,15 +183,11 @@ jobs:
           tags: |
             type=raw,value=${{ inputs.git-sha || github.sha }}
             type=raw,value=latest
-      # registry cache export needs the docker-container buildx driver (the default
-      # docker driver does not support cache-to).
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4
       - name: Restore Dockerfile cache mounts
         id: cache-mounts
         if: ${{ (inputs.use-arc-runners && github.event.repository.private) && inputs.dockerfile-cache-mounts && env.S3_CACHE != 'true' }}
-        # GitHub scopes caches by ref, so a pull request's cache never reaches the default branch's builds; poisoning
-        # this cache already takes code running on the caller's default branch.
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5 # zizmor: ignore[cache-poisoning]
         with: &cache-mounts
           path: ${{ runner.temp }}/buildkit-cache-mounts
@@ -228,12 +224,8 @@ jobs:
           file: ./${{ inputs.docker-file-name }}
           push: true
           platforms: linux/arm64
-          # provenance/sbom off (with BUILDX_NO_DEFAULT_ATTESTATIONS=1 above) so the
-          # pushed tag is a plain single-arch image, not a manifest list.
           provenance: false
           sbom: false
-          # Registry-backed BuildKit cache (mode=max) in the same ECR repo, covered by
-          # the existing ecr-put-image IAM permissions.
           cache-from: ${{ inputs.registry-cache && format('type=registry,ref={0}/{1}:buildcache', steps.login-ecr.outputs.registry, inputs.ecr-repository-name || format('{0}-{1}', inputs.service-identifier, inputs.stage)) || '' }}
           cache-to: ${{ inputs.registry-cache && format('type=registry,ref={0}/{1}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true', steps.login-ecr.outputs.registry, inputs.ecr-repository-name || format('{0}-{1}', inputs.service-identifier, inputs.stage)) || '' }}
           build-args: |

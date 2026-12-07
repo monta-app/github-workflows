@@ -2,8 +2,6 @@ name: 'Translate exports'
 description: "Overwrite committed translation files with translate's exports before a build, keeping the committed copies when translate can't be reached"
 author: 'Monta'
 
-# The ARC runners run in the internal cluster with translate and reach it in-cluster.
-# GitHub-hosted runners can't, so they warn and build with the committed files.
 inputs:
   exports:
     description: "One request per line: '<export query> -> <path>', such as 'project=product-server-php-backend&format=properties&lang=da&platform=all -> service/src/main/resources/i18n/messages_da.properties', or the shorthand '<project>=<path>' for format=raw. format=laravel writes a directory. lang={lang} repeats a line for every language the project has, with {lang} in the path replaced too."

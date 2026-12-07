@@ -96,5 +96,4 @@ runs:
         RESOURCE_KIND: ${{ inputs.resource-kind }}
         RESOURCE_NAMESPACE: ${{ inputs.resource-namespace }}
       run: |
-        # Run the shared wait-sync script
         "${{ github.action_path }}/wait-sync.sh"
