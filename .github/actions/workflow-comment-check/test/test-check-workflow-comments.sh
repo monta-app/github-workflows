@@ -56,6 +56,51 @@ version: 2'
 expect pass 'a push event, with nothing to check' .github/workflows/ci.yml "$(ci_with '      # Why this step exists.')" push
 expect pass 'a merge group, with nothing to check' .github/workflows/ci.yml "$(ci_with '      # Why this step exists.')" merge_group
 
+expect pass 'a heading inside a heredoc' .github/workflows/ci.yml "$(ci_with '      - run: |
+          cat <<EOF > body.md
+          ## Summary
+          # Title
+          EOF')"
+expect pass 'a heading inside a quoted, dashed heredoc' .github/workflows/ci.yml "$(ci_with "      - run: |
+          cat <<-'BODY'
+          ## Summary
+          BODY")"
+expect pass 'a heading inside a double-quoted heredoc' .github/workflows/ci.yml "$(ci_with '      - run: |
+          cat << "END_OF_BODY"
+          ### Findings
+          END_OF_BODY')"
+
+expect fail 'a comment after a heredoc ends' .github/workflows/ci.yml "$(ci_with '      - run: |
+          cat <<EOF
+          ## Summary
+          EOF
+          # Explain the next command.
+          echo hi')"
+expect fail 'a comment after a here-string' .github/workflows/ci.yml "$(ci_with "      - run: |
+          grep x <<< \"\$Y\"
+          # Explain the grep.
+          echo hi")"
+expect fail 'a comment after a bit shift' .github/workflows/ci.yml "$(ci_with "      - run: |
+          echo \$((1<<2))
+          # Explain the shift.
+          echo hi")"
+expect pass 'a heading in a text block' .github/workflows/ci.yml "$(ci_with '      - uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5
+        with:
+          body: |
+            ## Previews
+
+            # Title
+      - run: echo hi')"
+expect fail 'a comment after a text block ends' .github/workflows/ci.yml "$(ci_with '      - uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5
+        with:
+          body: |
+            ## Previews
+      # Why the next step exists.
+      - run: echo hi')"
+expect fail 'a comment after a multiline output marker' .github/workflows/ci.yml "$(ci_with "      - run: |
+          echo 'body<<EOF' >> \"\$GITHUB_OUTPUT\"
+          # Explain the output.
+          echo EOF >> \"\$GITHUB_OUTPUT\"")"
 expect fail 'a new comment in a workflow' .github/workflows/ci.yml "$(ci_with '      # Why this step exists.
       - run: echo hi')"
 expect fail 'a new comment block' .github/workflows/ci.yml "$(ci_with '      # Why this step exists,
