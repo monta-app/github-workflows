@@ -8,6 +8,7 @@
 - **Changes**: new `pnpm-dependency-submission.yml` and `pnpm-dependency-graph` action for pnpm 12 lockfiles
 
 ## Recent Changes (2026-12-07)
+1. **`workflow-comment-check` skips text that only looks like a comment**: lines inside a YAML text block other than `run:` (such as a comment action's `body: |`, whose `## Summary` is Markdown) and lines inside a heredoc in a `run:` script now pass. GitHub's multiline output marker (`echo 'body<<EOF' >> "$GITHUB_OUTPUT"`) isn't a heredoc: the opener must follow whitespace, not a quote. Over every workflow in 208 repos this stops 122 false flags and flags no new line.
 1. **No new comments in workflows and actions (`workflow-comment-check`)**: new composite action and `workflow-comment-check.yml` reusable workflow that fail a pull request adding a full-line comment (YAML or inside a `run:` script) to `.github/workflows/**/*.yml|yaml` or any `action.yml|yaml`. Only added lines count, diffed against the merge base, so comments already on the base branch pass. Trailing comments (`# v6` pins), shebangs and tool directives (`zizmor:`, `shellcheck`, `yamllint`, `yaml-language-server:`, `nosemgrep`, `prettier-ignore`) pass. Events with no pull request pass, so a required check still reports. Tested by `test/test-check-workflow-comments.sh` in `pull-request.yml`, which also runs the check on this repository.
 
 ## Recent Changes (2026-12-01)
