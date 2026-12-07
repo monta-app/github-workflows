@@ -7,6 +7,9 @@
 - **Latest SHA**: 84fb68d (check for newer commits)
 - **Changes**: new `pnpm-dependency-submission.yml` and `pnpm-dependency-graph` action for pnpm 12 lockfiles
 
+## Recent Changes (2026-12-07)
+1. **No new comments in workflows and actions (`workflow-comment-check`)**: new composite action and `workflow-comment-check.yml` reusable workflow that fail a pull request adding a full-line comment (YAML or inside a `run:` script) to `.github/workflows/**/*.yml|yaml` or any `action.yml|yaml`. Only added lines count, diffed against the merge base, so comments already on the base branch pass. Trailing comments (`# v6` pins), shebangs and tool directives (`zizmor:`, `shellcheck`, `yamllint`, `yaml-language-server:`, `nosemgrep`, `prettier-ignore`) pass. Events with no pull request pass, so a required check still reports. Tested by `test/test-check-workflow-comments.sh` in `pull-request.yml`, which also runs the check on this repository.
+
 ## Recent Changes (2026-12-02)
 1. **No real AWS account IDs in examples**: the `accounts` example in `terraform-discover.yml` and the Terraform example in `docs/workflow-guide.md` use placeholder account IDs (`111111111111`, `222222222222`), since this repository is public. Callers pass their own role ARNs; nothing reads the examples.
 

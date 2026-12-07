@@ -254,8 +254,18 @@ jobs:
         env:
           ARGOCD_SERVER: ${{ inputs.argocd-server }}
           ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
         run: |
-          if [ -n "$ARGOCD_SERVER" ] && [ -n "$ARGOCD_TOKEN" ]; then
+          # Public repos run this job on GitHub-hosted runners, which can't reach the staging and internal ArgoCD
+          # once they are VPN-only (the meshed ARC runners reach them in-cluster). Production is still public.
+          case "$ARGOCD_SERVER" in
+            argocd.staging.monta.app|argocd.internal.monta.app) VPN_ONLY=true ;;
+            *) VPN_ONLY=false ;;
+          esac
+          if [ "$VPN_ONLY" = true ] && [ "$REPO_PRIVATE" != "true" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "reason=public-repo" >> "$GITHUB_OUTPUT"
+          elif [ -n "$ARGOCD_SERVER" ] && [ -n "$ARGOCD_TOKEN" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -263,11 +273,15 @@ jobs:
       - name: Log ArgoCD sync skip
         if: ${{ inputs.wait-for-argocd-sync == false || steps.detect-autosync.outputs.enabled == 'false' || steps.check-argocd-creds.outputs.available == 'false' }}
         shell: bash
+        env:
+          ARGOCD_SERVER: ${{ inputs.argocd-server }}
         run: |
           if [ "${{ inputs.wait-for-argocd-sync }}" = "false" ]; then
             echo "⏭️ Skipping ArgoCD sync monitoring - wait-for-argocd-sync input set to false"
           elif [ "${{ steps.detect-autosync.outputs.enabled }}" = "false" ]; then
             echo "⏭️ Skipping ArgoCD sync monitoring - auto-sync is not configured for this application"
+          elif [ "${{ steps.check-argocd-creds.outputs.reason }}" = "public-repo" ]; then
+            echo "⏭️ Skipping ArgoCD sync monitoring - public repos deploy from GitHub-hosted runners, which can't reach $ARGOCD_SERVER (VPN only)"
           else
             echo "⏭️ Skipping ArgoCD sync monitoring - argocd-server input or ARGOCD_TOKEN secret not provided"
           fi

@@ -25,6 +25,7 @@ This guide provides a comprehensive overview of all reusable GitHub workflows in
 19. [Terraform](#terraform)
 20. [zizmor](#zizmor)
 21. [PR Title Check](#pr-title-check)
+22. [Workflow Comment Check](#workflow-comment-check)
 
 ---
 
@@ -1464,6 +1465,37 @@ jobs:
 ```
 
 The check's name in a ruleset is then `pr-title-check / PR Title Check`.
+
+---
+
+## Workflow Comment Check
+
+**File:** `workflow-comment-check.yml`
+**Purpose:** Fails a pull request that adds a full-line comment to a GitHub workflow or action. The reason for a change belongs in its commit message or pull request description, not in the file.
+
+### What it does:
+1. Checks out the repository with its full history and diffs the pull request against the merge base with its base branch.
+2. Fails on every added line, in YAML or inside a `run:` script, whose first non-blank character is `#`, with an error annotation on that line. Comments already on the base branch don't fail it.
+3. Lets through trailing comments (such as `# v6` on a pinned action), shebangs and tool directives (`# zizmor: ignore[...]`, `# shellcheck ...`, `# yamllint ...`, `# yaml-language-server: ...`, `# nosemgrep`, `# prettier-ignore`). [The action's README](../.github/actions/workflow-comment-check/README.md) has the details.
+4. On an event with no pull request, such as a `merge_group` or a `zipper/train/**` push, it passes without checking, so a required check still reports.
+
+### Example Usage:
+```yaml
+name: Workflow Comment Check
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  workflow-comment-check:
+    uses: monta-app/github-workflows/.github/workflows/workflow-comment-check.yml@main
+    permissions:
+      contents: read
+```
+
+The check's name in a ruleset is then `workflow-comment-check / Workflow Comment Check`.
 
 ---
 

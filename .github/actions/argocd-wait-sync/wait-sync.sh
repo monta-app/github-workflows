@@ -65,12 +65,30 @@ RESOURCE_NAME="${RESOURCE_NAME:-}"
 RESOURCE_KIND="${RESOURCE_KIND:-Deployment}"
 RESOURCE_NAMESPACE="${RESOURCE_NAMESPACE:-}"
 
+# In-cluster address of a public ArgoCD hostname, used only on a meshed runner (the meshed ARC runners on
+# internal), so the call is mTLS between the Linkerd proxies and plain HTTP here is fine. Staging is reached over
+# Linkerd multicluster, internal is the same cluster. An unmeshed runner could reach the internal address too,
+# but would send the token in plain HTTP, so it keeps the public URL, as do GitHub-hosted runners.
+ARGOCD_TRANSPORT_FLAG="--insecure"
+case "$ARGOCD_SERVER" in
+    argocd.staging.monta.app) IN_CLUSTER_SERVER="argocd-server-main-staging.argocd.svc.cluster.local" ;;
+    argocd.internal.monta.app) IN_CLUSTER_SERVER="argocd-server.argocd.svc.cluster.local" ;;
+    *) IN_CLUSTER_SERVER="" ;;
+esac
+if [ -n "$IN_CLUSTER_SERVER" ] \
+    && curl -fsS -m 2 -o /dev/null http://localhost:4191/ready 2>/dev/null \
+    && curl -fsS -m 3 -o /dev/null "http://$IN_CLUSTER_SERVER/api/version" 2>/dev/null; then
+    echo "Using the in-cluster ArgoCD address $IN_CLUSTER_SERVER instead of $ARGOCD_SERVER"
+    ARGOCD_SERVER="$IN_CLUSTER_SERVER"
+    ARGOCD_TRANSPORT_FLAG="--plaintext"
+fi
+
 # ArgoCD CLI flags - pass auth token directly (no login session needed)
 ARGOCD_FLAGS=(
     "--auth-token=$ARGOCD_AUTH_TOKEN"
     "--server=$ARGOCD_SERVER"
     "--grpc-web"
-    "--insecure"
+    "$ARGOCD_TRANSPORT_FLAG"
 )
 
 echo "Monitoring ArgoCD application '$APP_NAME' for sync and health..."
