@@ -104,8 +104,6 @@ jobs:
           STAGE: ${{ inputs.stage }}
           IMAGE_TAG: ${{ inputs.image-tag }}
         run: |
-          # These inputs end up in paths, sed expressions and shell commands below, in a job that holds a token
-          # that can push to the deploy repo: refuse anything but plain names before the token is fetched.
           fail=0
           check() { [[ "$2" =~ $3 ]] || { echo "::error::$1 '$2' doesn't match $3"; fail=1; }; }
           check service-identifier "$SERVICE_IDENTIFIER" '^[A-Za-z0-9][A-Za-z0-9._-]*$'
@@ -132,8 +130,6 @@ jobs:
         env:
           IMAGE_TAG: ${{ inputs.image-tag }}
         run: |
-          # Writes the Sentry release into an existing sentryRelease line only, never adds one:
-          # kotlin chart schemas before 1.36.0 reject unknown keys, which would fail the ArgoCD sync.
           set_sentry_release() {
             if [[ -z "$SENTRY_RELEASE" ]]; then
               return 0
@@ -161,7 +157,6 @@ jobs:
         shell: bash
         working-directory: ./manifests/apps/${{ inputs.service-identifier }}/${{ inputs.stage }}/cluster
         run: |
-          # Writes the release tag ArgoCD shows under Info; only when the caller passes one.
           set_release_tag() {
             if [[ -z "$RELEASE_TAG" ]]; then
               return 0
@@ -174,9 +169,7 @@ jobs:
           }
           declare -f set_release_tag > "$RUNNER_TEMP/set-release-tag.sh"
 
-          # Update previousHash
           previousHash=$(yq e .currentHash config.yaml) yq e '.previousHash = strenv(previousHash)' -i config.yaml
-          # Update currentHash
           currentHash=${GITHUB_SHA::8} yq e '.currentHash = strenv(currentHash)' -i config.yaml
           set_release_tag config.yaml
       - name: Detect ArgoCD auto-sync configuration
@@ -184,7 +177,6 @@ jobs:
         shell: bash
         working-directory: ./manifests/apps/${{ inputs.service-identifier }}/${{ inputs.stage }}/cluster
         run: |
-          # Opt-out model: auto-sync is on unless disableAutoSync is true
           if [ "$(yq e '.disableAutoSync // false' config.yaml)" = "true" ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "⏭️ ArgoCD auto-sync is disabled (disableAutoSync: true) for this application"
@@ -256,8 +248,6 @@ jobs:
           ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
           REPO_PRIVATE: ${{ github.event.repository.private }}
         run: |
-          # Public repos run this job on GitHub-hosted runners, which can't reach the staging and internal ArgoCD
-          # once they are VPN-only (the meshed ARC runners reach them in-cluster). Production is still public.
           case "$ARGOCD_SERVER" in
             argocd.staging.monta.app|argocd.internal.monta.app) VPN_ONLY=true ;;
             *) VPN_ONLY=false ;;

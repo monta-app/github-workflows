@@ -29,7 +29,6 @@ jobs:
       - name: Get latest production release tag
         id: get-release
         run: |
-          # Get the latest release tag (created by enable-release-tag)
           LATEST_TAG=$(git tag --sort=-creatordate | head -n 1)
           if [ -z "$LATEST_TAG" ]; then
             echo "No tags found, using initial commit"
@@ -37,7 +36,6 @@ jobs:
           fi
           echo "latest-tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
 
-          # Get the commit SHA for this tag
           DEPLOYED_SHA=$(git rev-parse "$LATEST_TAG^{commit}")
           {
             echo "deployed-sha=$DEPLOYED_SHA"
@@ -60,7 +58,6 @@ jobs:
           DEPLOYED: ${{ steps.get-release.outputs.deployed-sha }}
           MAIN: ${{ steps.get-main.outputs.main-sha }}
         run: |
-          # Use GitHub API to compare commits
           COMPARISON=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${DEPLOYED}...${MAIN}" --jq '{status: .status, ahead_by: .ahead_by, behind_by: .behind_by, total_commits: .total_commits}')
 
           echo "comparison=$COMPARISON" >> "$GITHUB_OUTPUT"
@@ -78,13 +75,10 @@ jobs:
           MAIN_BRANCH: ${{ inputs.main-branch }}
           PRODUCTION_WORKFLOW: ${{ inputs.production-workflow }}
         run: |
-          # Get commits between deployed and main
           COMMITS=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${DEPLOYED}...${MAIN}" --jq '.commits[] | "- [\u0060\(.sha[0:7])\u0060](\(.html_url)) \(.commit.message | split("\n")[0]) by @\(.author.login // "unknown")"')
 
-          # Count commits
           COMMIT_COUNT=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${DEPLOYED}...${MAIN}" --jq '.total_commits')
 
-          # Determine status emoji: 🟢 green = 0, 🟡 yellow = 1, 🔴 red = >1
           if [ "$COMMIT_COUNT" -eq 0 ]; then
             STATUS_EMOJI="🟢"
             TITLE="🟢 Production Release Tracker"
@@ -105,7 +99,6 @@ jobs:
             echo "title=$TITLE"
           } >> "$GITHUB_OUTPUT"
 
-          # Build changelog for all states
           if [ "$COMMIT_COUNT" -eq 0 ]; then
             cat > changelog.md << EOF
           ## ${STATUS_EMOJI} Recently Released
@@ -167,7 +160,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Create pending-release label if it doesn't exist
           gh label create "pending-release" --description "Tracks commits pending production deployment" --color "FFA500" --force || true
 
       - name: Find or create tracking issue
@@ -176,7 +168,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAIN_BRANCH: ${{ inputs.main-branch }}
         run: |
-          # Look for existing issue with label "pending-release" (open or closed)
           ISSUE_NUMBER=$(gh issue list --label "pending-release" --state all --limit 1 --json number,state --jq '.[0] | .number // empty')
           ISSUE_STATE=$(gh issue list --label "pending-release" --state all --limit 1 --json number,state --jq '.[0] | .state // empty')
 
@@ -189,7 +180,6 @@ jobs:
             echo "Created issue #$ISSUE_NUMBER"
           else
             echo "Found existing issue #$ISSUE_NUMBER (state: $ISSUE_STATE)"
-            # Reopen if it was closed
             if [ "$ISSUE_STATE" = "CLOSED" ]; then
               gh issue reopen "$ISSUE_NUMBER"
               echo "Reopened issue #$ISSUE_NUMBER"
@@ -204,7 +194,6 @@ jobs:
           ISSUE_NUMBER: ${{ steps.find-issue.outputs.issue-number }}
           TITLE: ${{ steps.changelog.outputs.title }}
         run: |
-          # Update issue title and body
           gh issue edit "$ISSUE_NUMBER" \
             --title "$TITLE" \
             --body-file changelog.md

@@ -82,7 +82,6 @@ runs:
             elif [ "$code" = "000" ]; then
               reason="couldn't reach the broker at $BROKER"
             else
-              # Error bodies carry only a message (which workflow or repo isn't allowed), never a token.
               reason="the broker answered $code: $(jq -r '.error // empty' "$body" 2>/dev/null | head -c 300)"
             fi
             rm -f "$body"

@@ -12,9 +12,6 @@ on:
         type: boolean
         default: true
         description: "Run on the self-hosted ARC arm64 runners (default). Never used in public repositories: the ARC runner group rejects them, so they keep the GitHub-hosted runners. SonarQube is reached in-cluster without Tailscale, and caches go to S3 when the GH_ACTION_ACCESS_KEY_ID and GH_ACTION_SECRET_ACCESS_KEY secrets are passed (GitHub cache otherwise). Set to false to run on the GitHub-hosted linux-arm64 runners."
-      # DEPRECATED (no-op): all builds and CI run on arm64. Retained for backwards
-      # compatibility with callers still passing it; the value is ignored and this
-      # input will be removed in a future release.
       architecture:
         required: false
         type: string
@@ -83,8 +80,6 @@ jobs:
         with:
           runner-size: ${{ inputs.runner-size }}
           use-arc-runners: ${{ (inputs.use-arc-runners && github.event.repository.private) }}
-  # A job of its own, so slow or failing tests don't keep the graph from
-  # being submitted.
   dependencies:
     name: Dependency Submission
     if: ${{ inputs.submit-dependencies }}
@@ -111,7 +106,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          # Shallow clones should be disabled for a better relevancy of analysis
           fetch-depth: 0
       - name: Set up JDK
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -152,9 +146,6 @@ jobs:
         uses: runs-on/cache@88d90644011a3a9957fd141a106f5a94f9794203 # v5.0.7
         env: *s3-cache-env
         with: *sonar-cache
-      # The self-hosted SonarQube lives behind the Monta VPN, so the runner
-      # needs to join the tailnet before the scan step can reach it. Skipped
-      # automatically for repos still on SonarCloud (no TAILSCALE_AUTHKEY passed).
       - name: Tailscale
         id: tailscale
         if: ${{ !(inputs.use-arc-runners && github.event.repository.private) && env.TAILSCALE_AUTHKEY != '' }}
@@ -163,7 +154,6 @@ jobs:
         with:
           authkey: ${{ env.TAILSCALE_AUTHKEY }}
           hostname: "github-${{ github.run_id }}"
-          # v4 passes --accept-routes itself; repeating it in args fails `tailscale up`
           args: "--login-server https://headscale.monta.com"
       - name: Run tests with coverage
         env:
@@ -174,13 +164,6 @@ jobs:
           gradle-module: ${{ inputs.gradle-module }}
           gradle-tasks: 'test koverXmlReport'
           gradle-args: ${{ inputs.gradle-args }}
-      # Wait for the tailnet path to SonarQube to actually be usable before
-      # scanning. `tailscale up` returns before DERP/route programming has
-      # settled, so the scanner's first call (GET /api/v2/analysis/version)
-      # can hit a half-open path and fail fast with "failed: null" — the
-      # scanner's default connect timeout is only 5s. Polling that exact
-      # endpoint until it answers both waits out the race AND warms the
-      # relay path, so the scan starts on a connection we know works.
       - name: Wait for SonarQube to be reachable over the tailnet
         if: ${{ !(inputs.use-arc-runners && github.event.repository.private) && steps.tailscale.outcome != 'failure' && env.TAILSCALE_AUTHKEY != '' }}
         continue-on-error: ${{ inputs.sonar-non-blocking }}
@@ -198,11 +181,6 @@ jobs:
 
           echo "Probing ${HEALTH_URL} until reachable…"
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-            # --fail            -> non-2xx counts as a miss (retry)
-            # --connect-timeout -> bounds the connect phase (the thing that times out)
-            # -u "${TOKEN}:"    -> token as basic-auth user; harmless if the endpoint
-            #                      is anonymous, required if "Force user authentication"
-            #                      is enabled.
             if curl --silent --show-error --fail \
                     --connect-timeout "$CONNECT_TIMEOUT" \
                     --max-time "$(( CONNECT_TIMEOUT + 5 ))" \
@@ -218,7 +196,6 @@ jobs:
 
           echo "::error::SonarQube unreachable over the tailnet after ${MAX_ATTEMPTS} attempts — likely DERP/route health. Check the 'tailscale status' / 'tailscale ping' output above."
           exit 1
-      # != 'failure' (not == 'success') keeps the SonarCloud path when Tailscale is skipped.
       - name: Analyze with SonarQube
         if: ${{ steps.tailscale.outcome != 'failure' }}
         continue-on-error: ${{ inputs.sonar-non-blocking }}

@@ -75,7 +75,6 @@ permissions:
   contents: read
 
 env:
-  # The ARC runner image defaults to a POSIX locale.
   LC_ALL: ${{ inputs.use-arc-runners && 'C.UTF-8' || '' }}
 
 jobs:
@@ -99,7 +98,6 @@ jobs:
           else
             echo "OpenAPI spec: building with Gradle, no image-tag, ecr-repository-name or AWS_ACCOUNT_ID was passed"
           fi
-      # The image path is only a shortcut: any failure in it leaves the spec empty, and the Gradle steps below run.
       - name: Configure AWS credentials via assumed role
         id: aws
         if: steps.image.outputs.use == 'true'
@@ -139,7 +137,6 @@ jobs:
             fallback "$IMAGE couldn't be pulled"
           fi
 
-          # Only the app's own files are searched, not the base image's (JDK and OS).
           WORK_DIR=$(docker image inspect --format '{{.Config.WorkingDir}}' "$IMAGE" || true)
           if [[ -z "$WORK_DIR" || "$WORK_DIR" == "/" ]]; then
             fallback "$IMAGE sets no working directory to search"
@@ -155,7 +152,6 @@ jobs:
             fallback "$WORK_DIR couldn't be copied out of $IMAGE"
           fi
 
-          # kapt puts the spec in the app's classes and KSP in its resources: a jar, or a loose resources directory.
           found=()
           while IFS= read -r -d '' file; do
             if [[ "$(dirname "$file")" == */META-INF/swagger ]]; then
@@ -254,12 +250,10 @@ jobs:
           SERVICE_IDENTIFIER: ${{ inputs.service-identifier }}
           STAGE: ${{ inputs.stage }}
         run: |
-          # Find the generated spec
           YML_FILE="$IMAGE_SPEC"
           [ -n "$YML_FILE" ] || YML_FILE=$(find . -type f -name '*.yml' | grep "^\./${OPENAPI_OUTPUT_DIR}/" | head -n1 || true)
           [ -n "$YML_FILE" ] || YML_FILE=$(find . -type f -name '*.yml' | grep "$OPENAPI_OUTPUT_DIR" | head -n1)
 
-          # Check if a .yml file was found and display the result or an error message
           if [ -z "${YML_FILE}" ]; then
               echo "No .yml file found in $OPENAPI_OUTPUT_DIR."
               exit 1
@@ -279,8 +273,6 @@ jobs:
               {"condition": {"method": "HEAD"}, "name": "HEAD [Default]"},
               {"condition": {"method": "OPTIONS"}, "name": "OPTIONS [Default]"}
             ]' > service-profile.yml
-      # The caller's own build ran in this job, so the token that pushes to kube-manifests is fetched in a job of its
-      # own, which gets only the generated file.
       - name: Upload service profile
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -305,8 +297,6 @@ jobs:
           STAGE: ${{ inputs.stage }}
           FILE_NAME: ${{ inputs.file-name }}
         run: |
-          # These inputs end up in paths and shell commands below, in a job that holds a token that can push to
-          # kube-manifests: refuse anything but plain names before the token is fetched.
           fail=0
           check() { [[ "$2" =~ $3 ]] || { echo "::error::$1 '$2' doesn't match $3"; fail=1; }; }
           check service-identifier "$SERVICE_IDENTIFIER" '^[A-Za-z0-9][A-Za-z0-9._-]*$'
@@ -339,14 +329,12 @@ jobs:
           mkdir -p "$TEMPLATES_PATH"
           SERVICE_PROFILE_FILE="$TEMPLATES_PATH/$FILE_NAME"
 
-          # Only update the routes part of the service profile if it already exists
           if [[ -f "$SERVICE_PROFILE_FILE" ]]; then
             yq -i '.spec.routes = load("service-profile.yml").spec.routes' "$SERVICE_PROFILE_FILE"
           else
             cp service-profile.yml "$SERVICE_PROFILE_FILE"
           fi
 
-          # Add a note that the metadata can be updated
           echo "NOTE! .spec.routes is updated automatically. You can update metadata if the generated name 
           does not match your service name or you would like to add labels, annotations etc. You need to 
           ensure the file is still valid yaml (no Helm templating!)" > headComment.txt

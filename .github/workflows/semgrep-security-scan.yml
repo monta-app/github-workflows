@@ -49,7 +49,6 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # Get list of changed files in this PR (null-delimited for safety)
           git diff --name-only -z "origin/${BASE_REF}...HEAD" > changed_files.txt
           echo "Changed files:"
           tr '\0' '\n' < changed_files.txt
@@ -61,10 +60,8 @@ jobs:
           LANGUAGE: ${{ inputs.language }}
           EXTRA: ${{ inputs.extra-configs }}
         run: |
-          # Base configs for all languages
           CONFIGS="--config p/security-audit --config p/secrets --config p/github-actions --config p/docker"
 
-          # Language-specific configs
           case "$LANGUAGE" in
             kotlin)
               CONFIGS="$CONFIGS --config p/kotlin --config p/java --config r/kotlin.lang.security --config r/java.lang.security"
@@ -73,7 +70,6 @@ jobs:
               CONFIGS="$CONFIGS --config p/php --config r/php.lang.security"
               ;;
             generic)
-              # Just base configs
               ;;
             *)
               echo "Unknown language: $LANGUAGE"
@@ -81,7 +77,6 @@ jobs:
               ;;
           esac
 
-          # Add extra configs if provided
           if [ -n "$EXTRA" ]; then
             CONFIGS="$CONFIGS $EXTRA"
           fi
@@ -95,14 +90,11 @@ jobs:
           SEMGREP_CONFIGS: ${{ steps.configs.outputs.configs }}
         run: |
           if [ -s changed_files.txt ]; then
-            # Filter to only existing files (exclude deleted files), handle special chars safely
             xargs -0 -I {} sh -c "test -f \"\$1\" && printf \"%s\\0\" \"\$1\"" _ {} < changed_files.txt > files_to_scan.txt || true
 
             if [ -s files_to_scan.txt ]; then
               echo "Scanning changed files..."
               BASELINE=$(git merge-base "origin/${BASE_REF}" HEAD)
-              # Use xargs with null delimiter for safe filename handling
-              # SEMGREP_CONFIGS is a list of --config flags: left unquoted on purpose so it word-splits, as before
               set +e
               # shellcheck disable=SC2086
               xargs -0 semgrep scan \
@@ -168,9 +160,6 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # This step is intended for workflows triggered by pull_request events.
-      # When invoked from other events (e.g., via workflow_call on push),
-      # github.event_name will not be 'pull_request' and this step will be skipped.
       - name: Post PR Comment
         if: steps.evaluate.outputs.total > 0 && github.event_name == 'pull_request' && always()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9

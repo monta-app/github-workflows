@@ -1,8 +1,5 @@
 name: Terraform Discover
 
-# Emits the JSON matrix of Terraform stacks affected by this event.
-# A stack is any directory containing backend.tf. See docs/workflow-guide.md.
-
 on:
   workflow_call:
     inputs:

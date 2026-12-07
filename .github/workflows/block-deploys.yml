@@ -27,14 +27,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Disable CD on merge to main
       - name: Disable ${{ inputs.workflow }} workflow
         run: gh workflow disable "$WORKFLOW" || true
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW: ${{ inputs.workflow }}
 
-      # Cancel queued, in-progress, requested, pending or waiting deploy jobs
       - name: Cancel ${{ inputs.workflow }} jobs
         run: |
           for runId in $(gh run list -w "$WORKFLOW" -a --json databaseId,status -q '.[] | select(.status == "queued" or .status == "in_progress" or .status == "requested" or .status == "waiting" or .status == "pending") | .databaseId'); do

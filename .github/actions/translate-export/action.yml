@@ -2,8 +2,6 @@ name: 'Translate export'
 description: "Fetch locale files from the translate app's export endpoint, with retries and a shrink guard"
 author: 'Monta'
 
-# The runner must already reach the translate app: join the tailnet first
-# (tailscale/github-action) on a runner that is not inside the cluster.
 inputs:
   project:
     description: 'Translate project slug, e.g. product-hub-fe-react'

@@ -13,9 +13,6 @@ on:
         type: boolean
         default: true
         description: "Run on the self-hosted ARC arm64 runners (default). Never used in public repositories: the ARC runner group rejects them, so they keep the GitHub-hosted runners. Applies to the test, image build and service profile jobs."
-      # DEPRECATED (no-op): all builds and CI run on arm64. Retained for backwards
-      # compatibility with callers still passing it; the value is ignored and this
-      # input will be removed in a future release.
       architecture:
         required: false
         type: string
@@ -364,11 +361,8 @@ jobs:
   sentry-release:
     name: Sentry Release
     needs: [deploy, release-name]
-    # Opt-in: only for callers using sentry-release-from-tag, after a successful deploy.
-    # Never fails the deploy run: a Sentry outage or a wrong token only leaves a warning.
     if: always() && inputs.sentry-release-from-tag && needs.deploy.result == 'success' && needs.release-name.outputs.sentry-release != ''
     continue-on-error: true
-    # getsentry/action-release runs a Docker image on Linux, so this job needs a runner with Docker.
     runs-on: ${{ github.event.repository.private && 'arc-arm64-2cpu-4gb' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 5
     env:
@@ -413,8 +407,6 @@ jobs:
           SENTRY_RELEASE: ${{ needs.release-name.outputs.sentry-release }}
           RELEASE_TAG: ${{ needs.release-name.outputs.tag }}
         run: |
-          # getsentry/action-release has no input for the release's url, so set it through Sentry's API.
-          # The tag and GitHub release are created by later jobs; the link is built from the tag name.
           url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
           encoded=$(jq -rn --arg v "$SENTRY_RELEASE" '$v|@uri')
           body=$(jq -n --arg url "$url" '{url: $url}')
@@ -460,7 +452,6 @@ jobs:
     if: always() && inputs.enable-changelog && needs.deploy.result == 'success'
     runs-on: ${{ github.event.repository.private && 'arc-arm64-1cpu-2gb-nodocker' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 5
-    # Only the changelog runs here: the release needs contents, the "Production Deployment" PR comment needs pull-requests.
     permissions:
       contents: write
       pull-requests: write
@@ -478,7 +469,6 @@ jobs:
           jira-token: ${{ secrets.JIRA_TOKEN }}
           output: "slack"
           slack-token: ${{ secrets.SLACK_APP_TOKEN }}
-          # Slack channel: C02PDBL6GAU = #info-releases
           slack-channel: "C02PDBL6GAU"
           stage: ${{ needs.deploy.outputs.stage }}
           docker-image: ${{ needs.deploy.outputs.docker-image }}
@@ -492,8 +482,4 @@ jobs:
           jira-project-blacklist: ${{ vars.CHANGELOG_JIRA_PROJECT_BLACKLIST }}
           monitoring-urls: ${{ inputs.changelog-monitoring-urls }}
           release-notify-channel: ${{ inputs.changelog-release-notify-channel }}
-          # Cluster-local URL: this job lands on an ARC runner inside the same EKS cluster as
-          # the identity service, so it resolves over cluster DNS with no VPN hop. Public repos
-          # fall back to `ubuntu-24.04-arm` (see runs-on), where the name does not resolve — the
-          # CLI then degrades to GitHub-profile-email lookups instead of failing.
           identity-resolve-url: ${{ vars.CHANGELOG_IDENTITY_RESOLVE_URL }}

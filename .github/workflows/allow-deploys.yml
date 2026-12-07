@@ -27,7 +27,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Enable CD on merge to main
       - name: Enable ${{ inputs.workflow }} workflow
         run: gh workflow enable "$WORKFLOW"
         env:
