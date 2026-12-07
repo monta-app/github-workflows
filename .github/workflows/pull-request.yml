@@ -48,3 +48,22 @@ jobs:
 
       - name: Run the pr-title-check tests
         run: bash .github/actions/pr-title-check/test/test-check-pr-title.sh
+
+      - name: Run the workflow-comment-check tests
+        run: bash .github/actions/workflow-comment-check/test/test-check-workflow-comments.sh
+
+  workflow-comment-check:
+    name: Workflow Comment Check
+    runs-on: ${{ github.event.repository.private && 'arc-arm64-1cpu-2gb-nodocker' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check for new comments in workflows and actions
+        uses: ./.github/actions/workflow-comment-check
