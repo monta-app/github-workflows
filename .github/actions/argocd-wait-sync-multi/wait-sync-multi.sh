@@ -288,7 +288,7 @@ while true; do
                 compare_status=$(gh api "repos/${MANIFEST_REPO}/compare/${expected}...${current_rev}" --jq '.status' 2>/dev/null)
                 set -e
                 if [ "$compare_status" = "ahead" ]; then
-                    echo "::warning::$display: deployed a newer revision that includes your change (bundled)"
+                    echo "::notice::$display: deployed ${current_rev:0:7}, a newer revision that includes your change ${expected:0:7} (bundled)"
                     VERIFIED_REV[$i]="$current_rev"
                     STATE[$i]="started"
                     if [ "$sync_status" = "Synced" ] && [ "$health_status" = "Healthy" ]; then

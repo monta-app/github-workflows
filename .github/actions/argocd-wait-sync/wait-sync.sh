@@ -282,10 +282,7 @@ while true; do
                     if [ "$COMPARE_STATUS" = "ahead" ]; then
                         # Current revision is ahead of expected - expected commit is an ancestor
                         # This means our changes ARE deployed, just bundled with other changes
-                        echo "::warning::Deployment bundled - ArgoCD deployed a newer commit that includes your changes"
-                        echo "::warning::Expected revision: ${EXPECTED_REVISION:0:7}"
-                        echo "::warning::Deployed revision: ${CURRENT_REVISION:0:7}"
-                        echo "::warning::Your changes were deployed as part of the newer commit (git ancestry confirmed)"
+                        echo "::notice::Deployment bundled - ArgoCD deployed ${CURRENT_REVISION:0:7}, a newer commit that includes the expected revision ${EXPECTED_REVISION:0:7} (git ancestry confirmed)"
                         # Treat this as successful - capture current revision and mark as deployed
                         DEPLOYMENT_STARTED=true
                         VERIFIED_REVISION="$CURRENT_REVISION"
