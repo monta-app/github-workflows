@@ -247,8 +247,12 @@ T+5m:    Deployment completes
 
 **If deployment already completed:**
 - Detected: App already healthy with expected revision
-- Behavior: Warns and uses current timestamp
-- Warning: "Application already healthy with expected revision - deployment completed before monitoring started"
+- Behavior: Logs a notice and uses current timestamp
+- Notice: "Application already healthy with expected revision - deployment completed before monitoring started"
+
+**If a newer manifests commit that includes yours was deployed (bundled):**
+- Detected: ArgoCD reports a newer revision and the compare API shows the expected one is its ancestor
+- Behavior: Counts the deploy as done and logs one notice naming both revisions
 
 **If revision never appears:**
 - Times out after configured timeout (default 300s)

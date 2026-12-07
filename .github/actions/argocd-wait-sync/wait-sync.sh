@@ -240,7 +240,7 @@ while true; do
             # We found our revision!
             if [ "$SYNC_STATUS" = "Synced" ] && [ "$TARGET_HEALTHY" = true ]; then
                 # Already healthy with our revision - we missed the deployment!
-                echo "::warning::Application already healthy with expected revision - deployment completed before monitoring started"
+                echo "::notice::Application already healthy with expected revision - deployment completed before monitoring started"
                 MISSED_DEPLOYMENT=true
                 DEPLOYMENT_STARTED=true
                 HEALTH_ACHIEVED=true
@@ -326,8 +326,7 @@ while true; do
 done
 
 if [ "$MISSED_DEPLOYMENT" = true ]; then
-    echo "::warning::Used current timestamp instead of actual deployment time"
-    echo "::warning::To capture accurate timestamps, trigger this action sooner after git push"
+    echo "::notice::Used current timestamp instead of actual deployment time - to capture accurate timestamps, trigger this action sooner after git push"
 fi
 
 echo ""
