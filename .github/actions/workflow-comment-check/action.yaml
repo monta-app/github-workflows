@@ -1,0 +1,11 @@
+name: 'Workflow Comment Check'
+description: 'Fail a pull request that adds full-line comments to GitHub workflows or actions'
+runs:
+  using: composite
+  steps:
+    - name: Check for new comments in workflows and actions
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+      run: bash "$GITHUB_ACTION_PATH/check-workflow-comments.sh"
