@@ -1516,10 +1516,10 @@ Optional per-stack inputs on `terraform-stack.yml`: `tailscale: true` (with the 
 
 `dismiss-stale-approvals: true` makes an approval cover a plan, not a commit. Each plan records a fingerprint of its planned changes (address, actions and non-sensitive values, ignoring no-ops and drift) in the plan comment. When a new plan's fingerprint differs from the one on the approved commit, for example after a rebase that pulled in another stack change, the approval is dismissed and someone has to review the new plan. A rebase that leaves the plan unchanged keeps the approval.
 
-Each stack needs `.terraform-version` (its own, or one at the repository root) and a committed `.terraform.lock.hcl`. Generate the lock file for the runner architecture:
+Each stack needs `.terraform-version` (its own, or one at the repository root) and a committed `.terraform.lock.hcl`. Init runs with `-lockfile=readonly`, so a provider or version that isn't in the lock file fails the run instead of being downloaded and run in the plan. Generate the lock file for every runner platform, since readonly can't add a missing hash on the runner:
 
 ```bash
-terraform providers lock -platform=linux_arm64 -platform=darwin_arm64
+terraform providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64
 ```
 
 ### Apply runs the reviewed plan

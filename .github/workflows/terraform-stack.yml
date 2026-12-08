@@ -141,7 +141,7 @@ jobs:
           fi
 
       - name: Terraform init
-        run: terraform init -input=false -lock-timeout=5m
+        run: terraform init -input=false -lock-timeout=5m -lockfile=readonly
 
       - name: Locate the plan store
         id: store
