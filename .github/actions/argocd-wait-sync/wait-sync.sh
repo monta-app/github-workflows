@@ -240,7 +240,7 @@ while true; do
             # We found our revision!
             if [ "$SYNC_STATUS" = "Synced" ] && [ "$TARGET_HEALTHY" = true ]; then
                 # Already healthy with our revision - we missed the deployment!
-                echo "::warning::Application already healthy with expected revision - deployment completed before monitoring started"
+                echo "::notice::Application already healthy with expected revision - deployment completed before monitoring started"
                 MISSED_DEPLOYMENT=true
                 DEPLOYMENT_STARTED=true
                 HEALTH_ACHIEVED=true
@@ -282,10 +282,7 @@ while true; do
                     if [ "$COMPARE_STATUS" = "ahead" ]; then
                         # Current revision is ahead of expected - expected commit is an ancestor
                         # This means our changes ARE deployed, just bundled with other changes
-                        echo "::warning::Deployment bundled - ArgoCD deployed a newer commit that includes your changes"
-                        echo "::warning::Expected revision: ${EXPECTED_REVISION:0:7}"
-                        echo "::warning::Deployed revision: ${CURRENT_REVISION:0:7}"
-                        echo "::warning::Your changes were deployed as part of the newer commit (git ancestry confirmed)"
+                        echo "::notice::Deployment bundled - ArgoCD deployed ${CURRENT_REVISION:0:7}, a newer commit that includes the expected revision ${EXPECTED_REVISION:0:7} (git ancestry confirmed)"
                         # Treat this as successful - capture current revision and mark as deployed
                         DEPLOYMENT_STARTED=true
                         VERIFIED_REVISION="$CURRENT_REVISION"
@@ -329,8 +326,7 @@ while true; do
 done
 
 if [ "$MISSED_DEPLOYMENT" = true ]; then
-    echo "::warning::Used current timestamp instead of actual deployment time"
-    echo "::warning::To capture accurate timestamps, trigger this action sooner after git push"
+    echo "::notice::Used current timestamp instead of actual deployment time - to capture accurate timestamps, trigger this action sooner after git push"
 fi
 
 echo ""
