@@ -1574,8 +1574,8 @@ jobs:
       only: ${{ inputs.stack }}
       accounts: |
         [
-          {"match":"accounts/production/","role":"arn:aws:iam::077199819609:role/gha-terraform","environment":"production"},
-          {"match":"accounts/staging/","role":"arn:aws:iam::974945904635:role/gha-terraform","environment":"staging"}
+          {"match":"accounts/production/","role":"arn:aws:iam::111111111111:role/gha-terraform","environment":"production"},
+          {"match":"accounts/staging/","role":"arn:aws:iam::222222222222:role/gha-terraform","environment":"staging"}
         ]
 
   terraform:
