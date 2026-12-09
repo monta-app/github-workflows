@@ -350,6 +350,7 @@ jobs:
       image-tag: ${{ needs.build.outputs.image-tag }}
       helm-values-path: ${{ inputs.helm-values-path }}
       repository-name: ${{ inputs.repository-name }}
+      ecr-repository-name: ${{ inputs.ecr-repository-name }}
       argocd-server: ${{ inputs.argocd-server }}
       argocd-app-name: ${{ inputs.argocd-app-name }}
       argocd-sync-wait-seconds: ${{ inputs.argocd-sync-wait-seconds }}
