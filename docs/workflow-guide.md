@@ -571,7 +571,7 @@ jobs:
 | `region` | No | "eu-west-1" | AWS region for deployment |
 | `docker-file-name` | No | "Dockerfile" | Name of the Dockerfile to build |
 | `additional-build-args` | No | - | Additional Docker build arguments |
-| `ecr-repository-name` | No | - | Override ECR repository name |
+| `ecr-repository-name` | No | `{service-identifier}-{stage}` | ECR repository the image is pushed to. The deploy bumps only the `values.yaml` image tags whose `repository` is this one or unset, so a third-party image (e.g. a tailscale proxy) keeps its own tag |
 | `run-tests` | No | true | Run tests before deployment |
 | `update-service-profile` | No | true | Generate linkerd service profile from OpenAPI spec |
 | `helm-values-path` | No | `helm/{service-identifier}/{stage}/app` | Path to helm values directory in service repo |
