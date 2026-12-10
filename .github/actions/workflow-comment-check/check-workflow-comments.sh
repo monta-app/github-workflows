@@ -8,7 +8,7 @@ fi
 
 base=$(git merge-base "origin/${BASE_REF:?BASE_REF is not set}" HEAD)
 
-allowed='^#!|^#[[:space:]]*(zizmor:|shellcheck[[:space:]]|yamllint[[:space:]]|yaml-language-server:|nosemgrep|prettier-ignore)'
+allowed='^#!|^#[[:space:]]*(zizmor:|shellcheck[[:space:]]|yamllint[[:space:]]|yaml-language-server:|renovate:|nosemgrep|prettier-ignore)'
 
 added=$(
   git diff --unified=0 --no-color --no-ext-diff --diff-filter=AMR "$base" HEAD -- \

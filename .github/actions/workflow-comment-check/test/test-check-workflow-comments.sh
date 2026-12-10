@@ -49,6 +49,14 @@ expect pass 'a shellcheck directive in a run block' .github/workflows/ci.yml "$(
 expect pass 'a shebang in a run block' .github/workflows/ci.yml "$(ci_with '      - run: |
           #!/usr/bin/env bash
           echo hi')"
+expect pass 'a renovate version hint' .github/actions/thing/action.yml "name: Thing
+runs:
+  using: composite
+  steps:
+    - run: |
+        # renovate: datasource=github-releases depName=detekt/detekt
+        DETEKT_VERSION=1.23.8
+      shell: bash"
 expect pass 'a yaml-language-server schema' .github/workflows/new.yml "# yaml-language-server: \$schema=https://json.schemastore.org/github-workflow.json
 name: New"
 expect pass 'a comment outside workflows and actions' .github/dependabot.yml '# A comment in dependabot config.
