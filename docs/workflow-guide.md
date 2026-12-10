@@ -1476,7 +1476,7 @@ The check's name in a ruleset is then `pr-title-check / PR Title Check`.
 ### What it does:
 1. Checks out the repository with its full history and diffs the pull request against the merge base with its base branch.
 2. Fails on every added line, in YAML or inside a `run:` script, whose first non-blank character is `#`, with an error annotation on that line. Comments already on the base branch don't fail it. Lines inside other YAML text blocks (such as a comment `body: |`) and inside heredocs in `run:` scripts are text, not comments, and pass.
-3. Lets through trailing comments (such as `# v6` on a pinned action), shebangs and tool directives (`# zizmor: ignore[...]`, `# shellcheck ...`, `# yamllint ...`, `# yaml-language-server: ...`, `# nosemgrep`, `# prettier-ignore`). [The action's README](../.github/actions/workflow-comment-check/README.md) has the details.
+3. Lets through trailing comments (such as `# v6` on a pinned action), shebangs and tool directives (`# zizmor: ignore[...]`, `# shellcheck ...`, `# yamllint ...`, `# yaml-language-server: ...`, `# renovate: ...`, `# nosemgrep`, `# prettier-ignore`). [The action's README](../.github/actions/workflow-comment-check/README.md) has the details.
 4. On an event with no pull request, such as a `merge_group` or a `zipper/train/**` push, it passes without checking, so a required check still reports.
 
 ### Example Usage:

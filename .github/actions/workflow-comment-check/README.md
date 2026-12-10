@@ -9,7 +9,7 @@ It checks only the lines the pull request adds, against the merge base with its 
 A line whose first non-blank character is `#` fails, in YAML and inside `run:` scripts alike. These pass:
 
 - Trailing comments, such as the version on a pinned action: `uses: actions/checkout@<sha> # v6`.
-- Directives other tools read: `# zizmor: ignore[...]`, `# shellcheck ...`, `# yamllint ...`, `# yaml-language-server: ...`, `# nosemgrep`, `# prettier-ignore`.
+- Directives other tools read: `# zizmor: ignore[...]`, `# shellcheck ...`, `# yamllint ...`, `# yaml-language-server: ...`, `# renovate: ...`, `# nosemgrep`, `# prettier-ignore`.
 - Shebangs: `#!/usr/bin/env bash`.
 - Text that isn't a comment: lines inside a YAML text block other than `run:` (such as a comment `body: |`, where `## Summary` is a Markdown heading), and lines inside a heredoc (`<<EOF` … `EOF`) in a `run:` script. GitHub's multiline output syntax, `echo 'body<<EOF' >> "$GITHUB_OUTPUT"`, isn't a heredoc, so comments after it still fail.
 
