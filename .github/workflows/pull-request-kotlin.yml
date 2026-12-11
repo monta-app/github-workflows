@@ -300,7 +300,7 @@ jobs:
           exit 1
       - name: Add code coverage to PR
         if: ${{ !inputs.skip-code-coverage-on-pr }}
-        uses: mi-kas/kover-report@db9938358b8e1e6175dd4136132bf4eb7aa4ae6d # v2
+        uses: mi-kas/kover-report@94d69bc9d417de89b808cd5fe846bca2840911bb # v2
         with:
           title: Code Coverage ${{ inputs.gradle-module }}
           path: ${{ inputs.kover-report-path }}
@@ -310,7 +310,7 @@ jobs:
           update-comment: true
           coverage-counter-type: LINE
       - name: Publish test results
-        uses: EnricoMi/publish-unit-test-result-action@c950f6fb443cb5af20a377fd0dfaa78838901040 # v2
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2
         if: always()
         with:
           files: |
