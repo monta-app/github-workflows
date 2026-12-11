@@ -52,6 +52,19 @@ jobs:
       - name: Run the workflow-comment-check tests
         run: bash .github/actions/workflow-comment-check/test/test-check-workflow-comments.sh
 
+      - name: Run the component-deploy-v2 tag bump tests
+        run: bash test/test-bump-image-tags.sh
+
+      - name: Run the component-deploy-v2 tag bump tests with yq 4.52.1
+        env:
+          YQ_SHA256: 1a5ab3d31a50a0ca3df898b8f715b71f96e8b0c2fcc40498fac2e7a5fc4d1381
+        run: |
+          mkdir -p "$RUNNER_TEMP/yq-old"
+          curl -fsSL -o "$RUNNER_TEMP/yq-old/yq" https://github.com/mikefarah/yq/releases/download/v4.52.1/yq_linux_arm64
+          echo "$YQ_SHA256  $RUNNER_TEMP/yq-old/yq" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/yq-old/yq"
+          PATH="$RUNNER_TEMP/yq-old:$PATH" bash test/test-bump-image-tags.sh
+
   workflow-comment-check:
     name: Workflow Comment Check
     runs-on: ${{ github.event.repository.private && 'arc-arm64-1cpu-2gb-nodocker' || 'ubuntu-24.04-arm' }}

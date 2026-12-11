@@ -180,14 +180,20 @@ jobs:
           APP_REPOSITORY: ${{ inputs.ecr-repository-name || format('{0}-{1}', inputs.service-identifier, inputs.stage) }}
         run: |
           bump_image_tags() {
-            local file=$1 skip=() n
+            local file=$1 skip=() n offset=0
             local blocks='.. | select(tag == "!!map" and has("repository") and has("tag"))'
             local mine='((.repository | sub("^[^/]*\.amazonaws\.com/"; "")) == strenv(APP_REPOSITORY))'
             if [[ -n "$APP_REPOSITORY" ]] && [[ "$(yq "[$blocks | select($mine)] | length" "$file")" -gt 0 ]]; then
               mapfile -t skip < <(yq "$blocks | select($mine | not) | .tag | line" "$file")
+              offset=$(( $(grep -n -m1 -v -E '^[[:space:]]*(#.*)?$|^---|^%' "$file" | cut -d: -f1) - $(yq '[.[] | key | line][0]' "$file") ))
             fi
             local args=()
             for n in "${skip[@]}"; do
+              n=$((n + offset))
+              if ! sed -n "${n}p" "$file" | grep -q -E '^[[:space:]]*tag:'; then
+                echo "::error::$file line $n should be the tag of an image block for a repository other than ${APP_REPOSITORY}, but it isn't a tag: line. Stopping rather than give that image the service's tag."
+                return 1
+              fi
               args+=(-e "${n}b")
               echo "::notice::$file line $n kept its tag: that image block names a repository other than ${APP_REPOSITORY}"
             done
