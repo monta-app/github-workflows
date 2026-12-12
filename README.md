@@ -29,7 +29,7 @@ This repository contains several reusable workflows designed to streamline the C
 - **Purpose**: Posts a daily Slack digest of open pull requests for the calling repository. AI-curates the message (focus PRs, headline, area summary) for high-volume repos, with a deterministic fallback. See [PR Digest in workflow-guide.md](./docs/workflow-guide.md#pr-digest).
 
 ### `zizmor.yml`
-- **Purpose**: Audits the calling repository's GitHub Actions workflows with zizmor. It uses the central policy in `.github/zizmor.yml` and Octo-Guardrail's threshold (High severity, Medium or High confidence). See [zizmor in workflow-guide.md](./docs/workflow-guide.md#zizmor).
+- **Purpose**: Audits the calling repository's GitHub Actions workflows with zizmor, through `infra-github-workflows-public`'s copy of the workflow. It uses that repository's copy of the central policy, identical to `.github/zizmor.yml` here, and Octo-Guardrail's threshold (High severity, Medium or High confidence). See [zizmor in workflow-guide.md](./docs/workflow-guide.md#zizmor).
 
 ### `pr-title-check.yml`
 - **Purpose**: Checks that a pull request's title is a Conventional Commit ending with its Jira key, such as `[WEB-123]`, or `[NOJIRA]`, for repositories that don't run one of the shared pull request workflows. See [PR Title Check in workflow-guide.md](./docs/workflow-guide.md#pr-title-check).

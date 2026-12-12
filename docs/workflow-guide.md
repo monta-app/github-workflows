@@ -776,7 +776,7 @@ service-{identifier}/
 4. Drops the `repository_url` purl qualifier from every package except GitHub Packages ones, so packages resolved through a proxy of Maven Central (CodeArtifact on ARC) are matched to Maven Central and get its license and advisory data
 5. Submits the graph to `/repos/{repo}/dependency-graph/snapshots`
 
-Dependencies resolved only by the configurations matching `dependency-development-configurations` are scoped `development`, the rest `runtime`. Submitting needs the default workflow token to have `contents: write`; the workflow doesn't declare `permissions:`, so a caller with a read-only token gets a failed submit step rather than a workflow that can't start. `sonar-cloud.yml` calls it when `submit-dependencies` is set.
+Dependencies resolved only by the configurations matching `dependency-development-configurations` are scoped `development`, the rest `runtime`. The submission itself runs in [`infra-github-workflows-public`](https://github.com/monta-app/infra-github-workflows-public)'s `gradle-dependency-submission.yml`, which this workflow calls with the runner and the S3 cache bucket it picks. That job asks for `contents: write`, so a caller that sets its own `permissions:` must grant it, or the run can't start. `sonar-cloud.yml` calls it when `submit-dependencies` is set.
 
 ### Inputs:
 | Input | Required | Default | Description |
@@ -860,7 +860,8 @@ jobs:
 **Purpose:** Publishes technical documentation to Backstage via AWS S3.
 
 ### What it does:
-1. Uses the techdocs-cli and mkdocs (with the techdocs-core, literate-nav and mermaid2 plugins) baked into ARC runners; on other runners, sets up Node.js and Python and installs them
+1. Calls [`infra-github-workflows-public`](https://github.com/monta-app/infra-github-workflows-public)'s `publish-tech-docs.yml` with the runner and the bucket
+2. Uses the techdocs-cli and mkdocs (with the techdocs-core, literate-nav and mermaid2 plugins) baked into ARC runners; on other runners, sets up Node.js and Python and installs them
 3. Generates documentation site
 4. Publishes to S3 bucket for Backstage
 
@@ -1409,8 +1410,8 @@ The first manual run is the recommended way to verify channel membership, secret
 **Purpose:** Audits a repository's GitHub Actions workflows and actions with [zizmor](https://docs.zizmor.sh/). It uses the same policy and threshold Octo-Guardrail enforces, so both are kept in one place.
 
 ### What it does:
-1. Checks out the calling repository, without keeping the token.
-2. Checks out only `.github/zizmor.yml` from this repository, at the commit the job runs from (`job.workflow_sha`), so a caller pinned to a SHA gets that SHA's policy.
+1. Calls [`infra-github-workflows-public`](https://github.com/monta-app/infra-github-workflows-public)'s `zizmor.yml`, which checks out the calling repository without keeping the token.
+2. That workflow checks out only its own `.github/zizmor.yml`, at the commit it runs from (`job.workflow_sha`). That copy must stay identical to this repository's `.github/zizmor.yml`, which Octo-Guardrail scans with.
 3. Runs zizmor 1.33.1 offline with that policy, and fails on High-severity findings with Medium or High confidence. Findings show as annotations on the pull request.
 
 A caller's own `.github/zizmor.yml` is never used, and the workflow takes no inputs: the policy and threshold can't be changed per repository. To accept one finding, put an inline `# zizmor: ignore[<rule>]` comment with the reason on its line. Octo-Guardrail honours these comments too.
@@ -1495,7 +1496,7 @@ jobs:
       contents: read
 ```
 
-The check's name in a ruleset is then `workflow-comment-check / Workflow Comment Check`.
+The check's name in a ruleset is then `workflow-comment-check / Workflow Comment Check / Workflow Comment Check`, since the job calls [`infra-github-workflows-public`](https://github.com/monta-app/infra-github-workflows-public)'s copy of the workflow.
 
 ---
 
