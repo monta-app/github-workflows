@@ -11,33 +11,8 @@ permissions: {}
 jobs:
   zizmor:
     name: Audit workflows with zizmor
-    runs-on: ${{ github.event.repository.private && 'arc-arm64-1cpu-2gb-nodocker' || 'ubuntu-24.04-arm' }}
-    timeout-minutes: 10
+    uses: monta-app/infra-github-workflows-public/.github/workflows/zizmor.yml@main
     permissions:
       contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Checkout the central policy
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          repository: monta-app/github-workflows
-          ref: ${{ job.workflow_sha }}
-          path: .zizmor-policy
-          sparse-checkout: .github/zizmor.yml
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-
-      - name: Run zizmor
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          version: 1.33.1
-          config: .zizmor-policy/.github/zizmor.yml
-          online-audits: false
-          min-severity: high
-          min-confidence: medium
-          advanced-security: false
-          annotations: true
+    with:
+      runner: ${{ github.event.repository.private && 'arc-arm64-1cpu-2gb-nodocker' || 'ubuntu-24.04-arm' }}
